@@ -565,6 +565,21 @@ const WebChat: React.FC = () => {
       return kl.includes('nombre') || kl.includes('cuenta') || kl.includes('cliente') || kl.includes('titulo') || kl.includes('proyecto') || kl.includes('actividad') || kl.includes('concepto');
     });
 
+    const hasTemporal = Object.keys(data[0]).some(k => {
+      const kl = k.toLowerCase();
+      return (
+        kl === 'mes' ||
+        kl === 'trimestre' ||
+        kl === 'año' ||
+        kl === 'anio' ||
+        kl === 'semana' ||
+        kl.endsWith('.month') ||
+        kl.endsWith('.quarter') ||
+        kl.endsWith('.year') ||
+        kl.endsWith('.week')
+      );
+    });
+
     const headers = Object.keys(data[0]).filter(h => {
       const parts = h.split('.');
       const col = parts[parts.length - 1];
@@ -585,7 +600,7 @@ const WebChat: React.FC = () => {
 
       const fullLower = h.toLowerCase();
       if (fullLower === 'count' || fullLower.endsWith('.count') || fullLower === 'conteo' || fullLower.endsWith('.conteo')) {
-        return !hasDescriptive && !data.every(r => Number(r[h]) === 1 || Number(r[h]) === 0);
+        return !hasDescriptive && (hasTemporal || !data.every(r => Number(r[h]) === 1 || Number(r[h]) === 0));
       }
       return true;
     });
@@ -622,6 +637,13 @@ const WebChat: React.FC = () => {
       if (lower === 'actividad') return 'Actividad';
       if (lower === 'fecha') return 'Fecha y Hora';
       if (lower === 'nombre') return 'Etapa / Nombre';
+      if (lower === 'month' || lower === 'mes') return 'Mes';
+      if (lower === 'quarter' || lower === 'trimestre') return 'Trimestre';
+      if (lower === 'year' || lower === 'anio' || lower === 'año') return 'Año';
+      if (lower === 'week' || lower === 'semana') return 'Semana';
+      if (lower === 'count' || lower === 'conteo') return 'Cantidad';
+
+      if (col.includes(' ')) return col;
 
       return col
         .replace(/([A-Z])/g, ' $1')
@@ -653,7 +675,21 @@ const WebChat: React.FC = () => {
         colName.includes('priority') ||
         colName.includes('ticketnumber') ||
         colName.includes('tipocambio') ||
-        colName.includes('tipo_cambio')
+        colName.includes('tipo_cambio') ||
+        colName.includes('porcentaje') ||
+        colName.includes('participacion') ||
+        colName.includes('participación') ||
+        colName.includes('proyeccion') ||
+        colName.includes('proyección') ||
+        colName.includes('oportunidades') ||
+        colName.includes('tickets') ||
+        colName.includes('actividades') ||
+        colName.includes('periodo') ||
+        colName.includes('trimestre') ||
+        colName === 'mes' ||
+        colName === 'año' ||
+        colName === 'anio' ||
+        colName === 'semana'
       ) {
         return false;
       }
@@ -751,6 +787,18 @@ const WebChat: React.FC = () => {
         }
       }
 
+      if (lower.endsWith('.month') || lower.endsWith('.quarter') || lower.endsWith('.year')) {
+        const isoMatch = String(val ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (isoMatch) {
+          const y = isoMatch[1];
+          const m = parseInt(isoMatch[2], 10);
+          if (lower.endsWith('.year')) return y;
+          if (lower.endsWith('.quarter')) return `Q${Math.floor((m - 1) / 3) + 1} ${y}`;
+          const monthsEs = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+          return `${monthsEs[m - 1] || isoMatch[2]} ${y}`;
+        }
+      }
+
       if (lower === 'username') {
         const name = String(val ?? '');
         if (!name || name.trim() === '') return <span style={{ color: '#94a3b8' }}>Sin asignar</span>;
@@ -758,7 +806,7 @@ const WebChat: React.FC = () => {
       }
 
       if (typeof val === 'number') {
-        return val.toLocaleString('es-MX');
+        return val.toLocaleString('es-MX', { maximumFractionDigits: 2 });
       }
       return String(val ?? '—');
     };
