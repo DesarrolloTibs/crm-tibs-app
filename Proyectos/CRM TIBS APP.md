@@ -119,7 +119,7 @@ graph TD
 ```
 src/
 ├── app/                     # Capa de aplicación y Shell
-│   ├── layout/              # Layout principal, Navbar, Sidebar, ConsumptionInfoPopover
+│   ├── layout/              # Layout principal, Navbar, TenantSelector, Sidebar, NotificationBell
 │   ├── App.tsx              # Configuración limpia de rutas React Router DOM
 │   └── main.tsx             # Entry point de Vite
 ├── features/                # 💼 Módulos de dominio de negocio autónomos (Vertical Slices)
@@ -136,13 +136,13 @@ src/
 │   └── users/               # Administración de ejecutivos comerciales y roles
 ├── shared/                  # 🛠️ Sistema compartido transversal y agnóstico al negocio
 │   ├── components/          # UI Kit (Button, Input, Modal, Dropzone, TanStack Table)
-│   ├── hooks/               # Custom hooks utilitarios (useDebounce, useNotification)
-│   └── utils/               # Formateadores monetarios y notificaciones toast
+│   ├── hooks/               # Custom hooks transversales (useDebounce, useNotification, useNotifications, useKanbanScroll, useFormValidation)
+│   └── utils/               # Utilerías (activityColors, formatters, toast, yupValidation, fileAttachments, facebookSdk)
 ├── core/                    # 🏛️ Infraestructura, seguridad y servicios centralizados
 │   ├── axios/               # Instancia singleton e interceptores de esquema/token
 │   ├── guards/              # ProtectedRoute y guardias de rol
 │   ├── models/              # Modelos TypeScript de datos de negocio
-│   ├── services/            # 23 clientes HTTP centralizados para toda la app
+│   ├── services/            # 23 clientes HTTP centralizados + usersFilterHelpers
 │   └── socket/              # Gestor de conexiones WebSockets con Socket.IO
 ├── store/                   # Almacén reactivo de tenant activo (`useConfigStore.ts`)
 └── global/                  # Diccionario central de endpoints REST (`endpoints.ts`)
@@ -169,9 +169,9 @@ En [`vite.config.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/vite.con
 > [!WARNING]
 > **Oportunidades de Mejora / Deuda Técnica:**
 >
-> 1. **Tipado `any` en servicios de mensajería:** En [`conversationsService.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/services/conversationsService.ts) y [`useConversationsSocket.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/hooks/useConversationsSocket.ts), muchas firmas retornan `Promise<any[]>`. Se recomienda crear interfaces formales como `ConversationItem` y `ChatMessageItem` en `src/core/models/Conversation.ts`.
-> 2. **Cache manual de datos en memoria:** Varios servicios implementan flags manuales `forceRefresh` con variables de módulo (`cachedOpportunities`, `cachedPipelines`). Sería conveniente migrar a TanStack Query v5 para invalidación automática y deduplicación de consultas en el largo plazo (actualmente se mitiga con guards `useRef` por módulo).
-> 3. **Validación estandarizada con `yup` (Completada):** Se unificó la validación declarativa mediante [`yupValidation.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/shared/utils/yupValidation.ts) y [`useFormValidation.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/shared/hooks/useFormValidation.ts), cubriendo Autenticación (`Login`, `ForgotPasswordPage`, `ResetPasswordPage`), Usuarios (`UserForm`), CRM (`CompanyForm`, `ContactForm`, `ActivityForm`), Pipeline (`OpportunityForm`, `PipelineStagesSettings`, Kanban/Modals de etapas, `InteractionsTab`), Mesa de Ayuda (`SupportRegisterPanel`, `SupportQueryPanel`, `TicketDetail`, `HelpdeskStagesSettings`, etapas/resolución, `TicketInteractionsTab`), Productos (`ProductForm`), Gastos (`ExpenseForm`) y Configuración/Tenants (`AiGeneralTab`, `AiSubAgentModal`, `GlobalAiParametersCard`, `GlobalAiCredentialForm`, `TenantPlanTab`, `TenantRenewalQueueTab`). Como seguimiento opcional en el largo plazo, `QuoteModal` (cotizaciones rápidas sin formulario standalone) permanece fuera de esquemas dedicados hasta requerir edición compleja.
+> 1. **Tipado `any` en servicios de mensajería:** En [`conversationsService.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/core/services/conversationsService.ts) y [`useConversationsSocket.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/conversations/hooks/useConversationsSocket.ts), muchas firmas retornan `Promise<any[]>`. Se recomienda crear interfaces formales como `ConversationItem` y `ChatMessageItem` en `src/core/models/Conversation.ts`.
+> 2. **Cache manual de datos en memoria:** Varios servicios implementan flags manuales `forceRefresh` con variables de módulo (`cachedOpportunities`, `cachedPipelines`, `usersCache`, `dashboardDataCache`). En [`usersService.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/core/services/usersService.ts) y [`reportsService.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/core/services/reportsService.ts) ya operan por esquema con guardia de *epoch*, aunque a largo plazo conviene consolidar todo en TanStack Query v5.
+> 3. **Validación estandarizada con `yup` (Completada):** Se unificó la validación declarativa mediante [`yupValidation.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/shared/utils/yupValidation.ts) y [`useFormValidation.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/shared/hooks/useFormValidation.ts), cubriendo Autenticación (`Login`, `ForgotPasswordPage`, `ResetPasswordPage`), Usuarios (`UserForm`), CRM (`CompanyForm`, `ContactForm`, `ActivityForm`), Pipeline (`OpportunityForm`, `PipelineStagesSettings`, `InteractionsTab`), Mesa de Ayuda (`SupportRegisterPanel`, `SupportQueryPanel`, `TicketDetail`, `HelpdeskStagesSettings`, `TicketInteractionsTab`), Productos (`ProductForm`), Gastos (`ExpenseForm`) y Configuración/Tenants (`AiGeneralTab`, `AiSubAgentModal`, `GlobalAiParametersCard`, `GlobalAiCredentialForm`, `TenantPlanTab`, `TenantRenewalQueueTab`).
 
 ## 🔗 Navegación y Enlaces Relacionados
 

@@ -14,7 +14,7 @@ status: produccion
 
 # 👥 CRM TIBS — Módulo de Clientes, Empresas & CRM
 
-Este documento detalla la gestión de cuentas corporativas (**Empresas**) y contactos individuales (**Clientes**) en el modelo de ventas B2B de **CRM TIBS App**, la nueva **Arquitectura Modular por Capas** implementada bajo el estándar unificado de configuración (TanStack Table, Yup, FormField, banners de KPI y guards de ciclo de vida), el seguimiento cronológico de la bitácora de interacciones y su interconexión con el Pipeline y Helpdesk.
+Este documento detalla la gestión de cuentas corporativas (**Empresas**) y contactos individuales (**Clientes**) en el modelo de ventas B2B de **CRM TIBS App**, su **Arquitectura Modular por Capas** bajo `src/features/crm/`, el seguimiento cronológico de la bitácora de interacciones y su interconexión con el Pipeline y Helpdesk.
 
 ---
 
@@ -68,24 +68,25 @@ erDiagram
 
 ---
 
-## 🏗️ Arquitectura Modular del Directorio Comercial (`src/pages/Clients/`)
+## 🏗️ Arquitectura Modular del Directorio Comercial (`src/features/crm/`)
 
-Siguiendo el estándar de arquitectura modular implementado en el módulo de configuraciones (`src/pages/settings/`), el módulo de clientes y cuentas B2B ha sido desacoplado íntegramente bajo un directorio unificado que contiene dos submódulos autónomos (`contacts/` y `companies/`):
+Siguiendo el estándar de arquitectura modular implementado en el módulo de configuraciones (`src/features/settings/`), el módulo de clientes y cuentas B2B opera bajo un directorio unificado con dos submódulos autónomos (`contacts/` y `companies/`):
 
 ```
-src/pages/Clients/
-├── ClientsPage.tsx                  # Orquestador del módulo con control de sub-pestañas y guards
+src/features/crm/
+├── ClientsPage.tsx                  # Orquestador del módulo con control de sub-pestañas, filtros por ejecutivo y guards
 ├── index.ts                         # Exportador barril principal
 │
 ├── components/                      # Componentes compartidos del contenedor
 │   └── ClientsNavTabs.tsx           # Conmutador visual estilizado ("Contactos" vs "Empresas") con contadores
 │
 ├── contacts/                        # 👤 SUBMÓDULO DE CONTACTOS (Personas)
+│   ├── index.ts
 │   ├── components/
 │   │   ├── ContactsStatsBanner.tsx  # KPIs: Total Contactos, Activos, Con Empresa, Sin Asignar
-│   │   ├── ContactsTable.tsx        # Tabla TanStack Table (@tanstack/react-table) con buscador y filtros
+│   │   ├── ContactsTable.tsx        # Tabla TanStack Table con buscador, filtro de ejecutivo y paginación
 │   │   ├── ContactModal.tsx         # Modal contenedor responsive
-│   │   └── ContactForm.tsx          # Formulario reactivo con Yup, FormField, CreatableSelect y touched/errors
+│   │   └── ContactForm.tsx          # Formulario reactivo con Yup, FormField, CreatableSelect y resolveAssigneeOption
 │   ├── schemas/
 │   │   └── contacts.schema.ts       # Esquema Yup (contactValidationSchema), ContactFormData, Filtros y KPIs
 │   └── utils/
@@ -93,11 +94,12 @@ src/pages/Clients/
 │       └── contacts.helpers.ts      # validateContactForm (Yup async runner), calculateContactStats, filterContacts
 │
 └── companies/                       # 🏢 SUBMÓDULO DE EMPRESAS (Cuentas B2B)
+    ├── index.ts
     ├── components/
     │   ├── CompaniesStatsBanner.tsx # KPIs: Total Cuentas, Activas, Con Contactos, Inactivas
-    │   ├── CompaniesTable.tsx       # Tabla TanStack Table con buscador, estado y acciones
+    │   ├── CompaniesTable.tsx       # Tabla TanStack Table con buscador, filtro de ejecutivo, estado y acciones
     │   ├── CompanyModal.tsx         # Modal contenedor responsive
-    │   └── CompanyForm.tsx          # Formulario reactivo con Yup, FormField, TextArea y touched/errors
+    │   └── CompanyForm.tsx          # Formulario reactivo con Yup, FormField, TextArea y resolveAssigneeOption
     ├── schemas/
     │   └── companies.schema.ts      # Esquema Yup (companyValidationSchema), CompanyFormData, Filtros y KPIs
     └── utils/
@@ -107,76 +109,51 @@ src/pages/Clients/
 
 ---
 
-## 👤 1. Submódulo de Contactos (`src/pages/Clients/contacts/`)
+## 👤 1. Submódulo de Contactos (`src/features/crm/contacts/`)
 
 El catálogo de personas individuales y tomadores de decisiones opera a través de [`clientsService.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/core/services/clientsService.ts):
 
 * **Validación Declarativa con Yup (`contacts.schema.ts`):**
   - Esquema `contactValidationSchema` bajo la regla de requeridos mínimos: **únicamente `nombre` es obligatorio (*)** con validación de 2 a 60 caracteres.
-  - Campos opcionales: `apellido` (sin asterisco ni regla required), `correo` (permite vacío o nulo; solo valida formato RFC/email si contiene texto), `telefono`, `puesto`, `category`, `ejecutivo_id` y `companyId`/`empresa`.
+  - Campos opcionales: `apellido`, `correo`, `telefono`, `puesto`, `category`, `ejecutivo_id` y `companyId`/`empresa`.
   - Runner asíncrono puro `validateContactForm` que devuelve los errores agrupados en `Record<string, string>`.
 * **Sanitización de Payloads (`clientsService.ts`):**
-  - Función centralizada `sanitizeClientPayload` ejecutada automáticamente en llamadas `POST /api/clients` (`createClient`) y `PATCH /api/clients/:id` (`updateClient`).
-  - Convierte campos vacíos `""` o cadenas en blanco a `null` de forma defensiva antes de la transmisión a la API.
+  - `sanitizeClientPayload` en `POST /api/clients` (`createClient`) y `PATCH /api/clients/:id` (`updateClient`), convirtiendo cadenas vacías a `null`.
 * **Indicadores Métricos KPI (`ContactsStatsBanner.tsx`):**
-  - **Total de Contactos:** Número total de registros en la base de datos.
-  - **Contactos Activos:** Disponibles para citas, tareas y asignación comercial.
-  - **Vinculados a Empresa:** Contactos agrupados bajo una cuenta B2B matriz.
-  - **Independientes:** Contactos sin cuenta empresarial asociada.
+  - Total de Contactos, Contactos Activos, Vinculados a Empresa e Independientes.
 * **Tabla Homologada TanStack (`ContactsTable.tsx` & `contacts.columns.tsx`):**
-  - Integra el componente compartido `Table` (`src/components/shared/Table`) en variante `cards`.
-  - Concatenación segura de nombre completo `${client.nombre} ${client.apellido || ''}`.trim() y fallback de avatar con iniciales.
-  - Fallbacks visuales para valores nulos o vacíos en comunicación (`"-"` o `"Sin correo"`), empresa (`"-"` o `"Independiente"`) y ejecutivo.
-  - Insignia de categoría (`Badge`) con variaciones cromáticas (`success` para Cliente, `warning` para Lead, `info` para Contacto).
-  - Paginación desacoplada integrada (`TablePagination`), sticky headers, buscador libre y filtros de categoría y estado activo/inactivo.
-  - Inyección de dependencias de catálogo (`companies` y `executives`) pasadas limpiamente por props desde el orquestador, evitando consultas de red redundantes.
+  - Integra el componente compartido `Table` (`src/shared/components/Table`) en variante `cards`, buscador libre, filtro de categoría, estado activo/inactivo y selector de ejecutivo (`executiveOptions`, mostrando `"Usuarios inactivos"` únicamente a administradores vía `isAssignedToInactiveUser`).
+* **Asignación Segura (`ContactForm.tsx`):**
+  - Recibe únicamente ejecutivos activos (`getActiveUsers()`) en las opciones del selector, y emplea [`resolveAssigneeOption`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/core/services/usersFilterHelpers.ts) para mostrar en el valor inicial al ejecutivo inactivo originalmente guardado al editar un contacto existente.
 
 ---
 
-## 🏢 2. Submódulo de Cuentas B2B / Empresas (`src/pages/Clients/companies/`)
+## 🏢 2. Submódulo de Cuentas B2B / Empresas (`src/features/crm/companies/`)
 
 El catálogo de organizaciones corporativas opera a través de [`companiesService.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/core/services/companiesService.ts):
 
 * **Validación Declarativa con Yup (`companies.schema.ts`):**
-  - Esquema `companyValidationSchema` alineado a la regla de obligatoriedad mínima: **únicamente `nombre` (razón social / nombre comercial) es obligatorio (*)** entre 2 y 120 caracteres.
-  - Campos opcionales: `correo` (permite vacío o nulo; valida formato de email corporativo únicamente cuando contiene texto), `telefono`, `website`, `direccion` y `ejecutivo_id`.
-  - Runner asíncrono puro `validateCompanyForm`.
+  - **Únicamente `nombre` (razón social / nombre comercial) es obligatorio (*)** entre 2 y 120 caracteres; campos opcionales (`correo`, `telefono`, `website`, `direccion`, `ejecutivo_id`).
 * **Sanitización de Payloads (`companiesService.ts`):**
-  - Función centralizada `sanitizeCompanyPayload` ejecutada automáticamente en llamadas `POST /api/companies` (`createCompany`) y `PATCH /api/companies/:id` (`updateCompany`).
-  - Convierte campos vacíos `""` o cadenas en blanco a `null` de forma defensiva antes de la transmisión a la API.
-* **Indicadores Métricos KPI (`CompaniesStatsBanner.tsx`):**
-  - **Total Empresas B2B:** Volumen total de cuentas dadas de alta.
-  - **Cuentas Activas:** Empresas habilitadas para cotizaciones y pipeline.
-  - **Con Contactos:** Cuentas con nómina de asesores o interlocutores asignados.
-  - **Suspendidas / Inactivas:** Cuentas temporalmente deshabilitadas.
+  - `sanitizeCompanyPayload` en `POST /api/companies` y `PATCH /api/companies/:id`.
 * **Tabla Homologada TanStack (`CompaniesTable.tsx` & `companies.columns.tsx`):**
-  - Integra el componente compartido `Table` (`src/components/shared/Table`) en variante `cards`.
-  - Identificación con icono corporativo violeta y desglose de dirección fiscal con fallback `"-"`.
-  - Fallbacks visuales defensivos para valores ausentes en comunicación corporativa (`"-"` o `"Sin correo"`), sitio web y ejecutivo asignado.
-  - Contador reactivo de contactos asociados (`X contactos`).
-  - Enlace externo interactivo para navegación inmediata hacia el sitio web oficial.
-  - Conmutador reactivo de estado activo/suspendido con modal de confirmación ([`ConfirmModal.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/components/shared/ConfirmModal.tsx)).
+  - Integra el componente compartido `Table` (`src/shared/components/Table`) en variante `cards`, contador de contactos asociados, enlace externo oficial, selector de ejecutivo (`executiveOptions` con soporte `"Usuarios inactivos"` para Admin) y conmutador de estado con [`ConfirmModal.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/shared/components/ConfirmModal.tsx).
+* **Asignación Segura (`CompanyForm.tsx`):**
+  - Selector con ejecutivos activos y preservación visual de propietario inactivo existente mediante `resolveAssigneeOption`.
 
 ---
 
 ## ⚡ 3. Orquestador y Ciclo de Vida (`ClientsPage.tsx`)
 
-* **Guards de Red (`useRef`):**
-  - Emplea `isFetchingRef` para prevenir peticiones redundantes o simultáneas provocadas por el montaje dual en React 19 y StrictMode.
-* **Sincronización de URL:**
-  - Detecta y actualiza el query param `?tab=contacts` o `?tab=companies` para permitir enlaces directos y persistencia al recargar.
-* **Retrocompatibilidad Total:**
-  - [`ClientsPage.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/pages/ClientsPage.tsx) y [`CompaniesPage.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/pages/CompaniesPage.tsx) delegan directamente en el nuevo orquestador modular sin alterar las rutas existentes en [`App.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/App.tsx).
+* **Guards de Red (`useRef`):** Emplea `isFetchingRef` para prevenir peticiones simultáneas en React 19 StrictMode.
+* **Sincronización de URL:** Detecta y actualiza el query param `?tab=contacts` o `?tab=companies`.
+* **Rutas Canónicas:** [`ClientsPage.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/crm/ClientsPage.tsx) atiende directamente `/clients` y `/companies` (`defaultTab="companies"`) en [`App.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/App.tsx).
 
 ---
 
 ## 📝 4. Bitácora de Interacciones (`InteractionsTab.tsx`)
 
-A través de [`interactionsService.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/services/interactionsService.ts), los ejecutivos registran el historial de puntos de contacto:
-1. **Llamadas Telefónicas:** Acuerdos y compromisos verbales.
-2. **Correos Enviados:** Seguimientos a propuestas y cotizaciones.
-3. **Reuniones Presenciales o Virtuales:** Minutas de acuerdos.
-4. **Notas Internas Privadas:** Información de contexto confidencial sobre el cliente.
+A través de [`interactionsService.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/core/services/interactionsService.ts), los ejecutivos registran llamadas, correos, reuniones y notas privadas vinculadas al cliente y oportunidad.
 
 ---
 

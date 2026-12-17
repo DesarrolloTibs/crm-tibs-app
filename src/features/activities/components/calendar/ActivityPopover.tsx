@@ -1,7 +1,7 @@
 import React from 'react';
 import { X, Calendar, Clock, User, Briefcase, Edit, Trash2, Building, Bell } from 'lucide-react';
 import type { Activity } from '../../schemas/activities.schema';
-import { getActivityColor } from '../../../../utils/activityColors';
+import { getActivityColor } from '@shared/utils/activityColors';
 import Button from '@shared/components/Button';
 
 interface ActivityPopoverProps {

@@ -8,7 +8,7 @@ import { getActiveStages } from '@core/services/pipelinesService';
 import { FileText, ChevronDown } from 'lucide-react';
 import type { Client } from '@core/models/Client';
 import { getClients, createClient } from '@core/services/clientsService';
-import { getUsers } from '@core/services/usersService';
+import { getActiveUsers, resolveAssigneeOption } from '@core/services/usersService';
 import { useAuth } from '@features/auth';
 import type { User } from '@core/models/User';
 import { ContactModal } from '@features/crm';
@@ -211,8 +211,8 @@ const OpportunityForm: React.FC<Props> = ({ initialData, onSubmit, onCancel }) =
     const fetchExecutives = async () => {
       if (isAdmin) {
         try {
-          const allUsers = await getUsers();
-          setExecutives(allUsers);
+          const activeUsers = await getActiveUsers();
+          setExecutives(activeUsers);
         } catch (error) {
           console.error("Error fetching executives:", error);
         }
@@ -377,11 +377,16 @@ const OpportunityForm: React.FC<Props> = ({ initialData, onSubmit, onCancel }) =
     }
   };
 
-  const executiveOptions: SelectOption[] = useMemo(() => executives.map(exec => ({
-    value: exec.id!,
-    label: `${exec.username} ${!exec.isActive ? '(Inactivo)' : ''}`,
-    isDisabled: !exec.isActive && exec.id !== initialData?.ejecutivo_id,
-  })), [executives, initialData?.ejecutivo_id]);
+  const executiveOptions: SelectOption[] = useMemo(
+    () =>
+      executives
+        .filter((exec) => exec.id && exec.isActive !== false)
+        .map((exec) => ({
+          value: exec.id!,
+          label: exec.username,
+        })),
+    [executives],
+  );
 
   const handleExecutiveChange = (selectedOption: SingleValue<SelectOption>) => {
     setOpportunity({
@@ -409,7 +414,11 @@ const OpportunityForm: React.FC<Props> = ({ initialData, onSubmit, onCancel }) =
   };
 
   const selectedClientValue = clientOptions.find(option => option.value === opportunity.cliente_id) || null;
-  const selectedExecutiveValue = executiveOptions.find(option => option.value === opportunity.ejecutivo_id) || null;
+  const selectedExecutiveValue = resolveAssigneeOption(
+    opportunity.ejecutivo_id,
+    executiveOptions,
+    initialData?.ejecutivo,
+  );
 
   const blOptions = useMemo(() => businessLines.map(bl => ({ value: bl.id, label: bl.strname })), [businessLines]);
   const dtOptions = useMemo(() => deliveryTypes.map(dt => ({ value: dt.id, label: dt.strname })), [deliveryTypes]);
@@ -1057,7 +1066,7 @@ const OpportunityForm: React.FC<Props> = ({ initialData, onSubmit, onCancel }) =
 
       <ContactModal
         open={isClientModalOpen}
-        executives={executives.filter((u) => u.id).map((u) => ({ value: u.id!, label: u.username }))}
+        executives={executiveOptions}
         companies={companies.filter((c) => c.id).map((c) => ({ value: c.id!, label: c.nombre }))}
         onClose={() => setIsClientModalOpen(false)}
         onSubmit={async (data: any) => {

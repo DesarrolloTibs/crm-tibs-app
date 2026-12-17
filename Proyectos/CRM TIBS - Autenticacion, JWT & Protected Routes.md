@@ -14,7 +14,7 @@ status: produccion
 
 # 🔐 CRM TIBS — Autenticación, JWT, Refresh Token & Protected Routes
 
-Este documento explica el modelo de autenticación basado en **Tokens Duales JSON Web Tokens (Access Token + Refresh Token)**, el ciclo de vida de la sesión en el cliente Web y **PWA**, la renovación silenciosa con encolamiento de peticiones, la sincronización entre pestañas mediante **BroadcastChannel**, el control de acceso basado en roles (**RBAC**) y la protección de vistas mediante el componente guard [`ProtectedRoute.tsx`](file:///Users/eimvi/Documents/GitHub/crm-tibs-app/src/core/guards/ProtectedRoute.tsx).
+Este documento explica el modelo de autenticación basado en **Tokens Duales JSON Web Tokens (Access Token + Refresh Token)**, el ciclo de vida de la sesión en el cliente Web y **PWA**, la renovación silenciosa con encolamiento de peticiones, la sincronización entre pestañas mediante **BroadcastChannel**, el control de acceso basado en roles (**RBAC**) y la protección de vistas mediante el componente guard [`ProtectedRoute.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/core/guards/ProtectedRoute.tsx).
 
 ---
 
@@ -53,7 +53,7 @@ flowchart TD
 
 ## 🔑 1. Estructura de Tokens Duales y Ciclo de Vida PWA
 
-Cuando el usuario inicia sesión mediante [`authService.login`](file:///Users/eimvi/Documents/GitHub/crm-tibs-app/src/services/authService.ts), el backend emite:
+Cuando el usuario inicia sesión mediante [`authService.login`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/core/services/authService.ts), el backend emite:
 1. `access_token`: Almacenado en `localStorage.getItem('token')`.
 2. `refresh_token`: Almacenado en `localStorage.getItem('refresh_token')`.
 
@@ -69,7 +69,7 @@ Si una petición AJAX devuelve un estado `401 Unauthorized`:
 
 ### 1.2. Reactivación de PWA (App Resume & `visibilitychange`)
 En aplicaciones PWA instaladas en móviles o desktops, cuando el usuario regresa a la app tras suspensión:
-* El hook [`useAuth.ts`](file:///Users/eimvi/Documents/GitHub/crm-tibs-app/src/hooks/useAuth.ts) escucha eventos `visibilitychange` y `focus`.
+* El hook [`useAuth.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/auth/hooks/useAuth.ts) escucha eventos `visibilitychange` y `focus`.
 * Si el token tiene menos de 2 minutos de vigencia, se ejecuta un silent refresh proactivo en segundo plano para evitar fallos de red perceptibles.
 
 ### 1.3. Sincronización Multi-Pestaña (`BroadcastChannel`)
@@ -86,14 +86,14 @@ El frontend clasifica a los usuarios en tres niveles operativos:
 | Rol | Bandera Booleana | Capacidades Principales |
 | :--- | :--- | :--- |
 | **`superadmin`** | `isSuperAdmin: true`, `isAdmin: true` | Control total del sistema. Acceso a creación de inquilinos (`tenants`), planes SaaS (`plans`), credenciales maestras de IA y selector global de tenant en el Navbar. |
-| **`admin`** | `isAdmin: true`, `isSuperAdmin: false` | Administrador del tenant activo. Gestión de usuarios de su organización (`/users`), configuración de empresa, líneas de negocio y sincronizaciones de calendario. |
-| **`executive`** | `isEjecutivo: true`, `isAdmin: false` | Asesor comercial / técnico. Operación del Pipeline, registro de actividades, gestión de clientes asignados y atención de chats y tickets. |
+| **`admin`** | `isAdmin: true`, `isSuperAdmin: false` | Administrador del tenant activo. Gestión de usuarios de su organización (`/users` y `GET /api/users`), filtros con opción agregada `"Usuarios inactivos"`, configuración de empresa, líneas de negocio y sincronizaciones de calendario. |
+| **`executive`** | `isEjecutivo: true`, `isAdmin: false` | Asesor comercial / técnico. Operación del Pipeline, registro de actividades, gestión de clientes asignados y atención de chats y tickets. En filtros y selectores de asignación solo consulta usuarios activos (`GET /api/users/active`). |
 
 ---
 
 ## 🚪 3. Implementación del Guardia `ProtectedRoute`
 
-En [`src/core/guards/ProtectedRoute.tsx`](file:///Users/eimvi/Documents/GitHub/crm-tibs-app/src/core/guards/ProtectedRoute.tsx):
+En [`src/core/guards/ProtectedRoute.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/core/guards/ProtectedRoute.tsx):
 
 ```tsx
 const ProtectedRoute: React.FC<Props> = ({ children, adminOnly = false }) => {

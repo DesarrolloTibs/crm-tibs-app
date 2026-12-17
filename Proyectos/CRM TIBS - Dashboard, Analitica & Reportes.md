@@ -13,7 +13,7 @@ status: produccion
 
 # 📈 CRM TIBS — Dashboard, Analítica & Reportes
 
-Este documento describe el centro de inteligencia de negocios de **CRM TIBS App**, el procesamiento y agregación de indicadores clave de rendimiento (**KPIs**) en [`useDashboard.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/hooks/useDashboard.ts), el motor de gráficas visuales y la exportación de resúmenes ejecutivos en PDF y Excel.
+Este documento describe el centro de inteligencia de negocios de **CRM TIBS App**, el procesamiento y agregación de indicadores clave de rendimiento (**KPIs**) en [`useDashboard.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/dashboard/hooks/useDashboard.ts), el motor de gráficas visuales y la exportación de resúmenes ejecutivos en PDF y Excel.
 
 ---
 
@@ -25,11 +25,11 @@ flowchart TD
         Tab["Pestaña: Comercial vs Soporte"]
         Periodo["Período: Mes / Trimestre / Año / Personalizado"]
         Moneda["Moneda: MXN / USD / Consolidado"]
-        Ejecutivo["Filtro por Ejecutivo / Pipeline"]
+        Ejecutivo["Filtro por Ejecutivo / Pipeline (activos + 'Usuarios inactivos' Admin)"]
     end
 
     subgraph Procesamiento ["⚙️ Agregación Reactiva (useDashboard)"]
-        Fetch["reportsService.getDashboardData()"]
+        Fetch["reportsService.getDashboardData() + getActiveUsers()"]
         KPIs["Cálculo de KPIs (Total Ventas, Tasa Cierre, Tickets)"]
         ChartData["Transformación para Gráficas (Barras, Líneas, Pastel)"]
         Interactive["Clic en Barra de Gráfica -> Filtra Tabla de Registros"]
@@ -77,10 +77,11 @@ El dashboard divide su alcance analítico en dos grandes vertientes gobernadas p
 
 ---
 
-## 💵 2. Manejo Multidivisa y Filtros Temporales
+## 💵 2. Manejo Multidivisa, Ejecutivos Activos y Filtros Temporales
 
-En el hook [`useDashboard.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/hooks/useDashboard.ts), las métricas se adaptan dinámicamente:
+En el hook [`useDashboard.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/dashboard/hooks/useDashboard.ts), las métricas se adaptan dinámicamente:
 * **Filtro de Moneda (`currencyFilter`):** Permite aislar transacciones en `MXN`, `USD` o generar una vista `consolidado` convirtiendo valores para proporcionar una cifra global homogénea.
+* **Filtro de Ejecutivo:** Consulta `getActiveUsers()` en paralelo con `getDashboardData()` para poblar solo usuarios activos en `executiveOptions` y agrega `"Usuarios inactivos"` (`INACTIVE_USERS_FILTER_VALUE` vía `isAssignedToInactiveUser`) únicamente cuando `isAdmin` es verdadero, aplicando el filtro tanto a oportunidades (`ejecutivo_id`) como a tickets (`responsable_id`).
 * **Periodos Preestablecidos:** Selección inmediata de *Mes Actual*, *Último Trimestre*, *Año en Curso* o *Rango Personalizado* con selectores de fecha de inicio y fin.
 
 ---
@@ -95,10 +96,9 @@ Una característica clave de [`useDashboard.ts`](file:///c:/Users/sopor/Proyecto
 
 ## 📄 4. Generación de Resúmenes Ejecutivos en PDF
 
-A través de [`PdfSummaryTemplate.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/components/Dashboard/PdfSummaryTemplate.tsx) y la acción `handleExportPDF`:
+A través de [`PdfSummaryTemplate.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/dashboard/components/PdfSummaryTemplate.tsx) y la acción `handleExportPDF`:
 1. Ensambla una plantilla estructurada fuera de pantalla con el membrete y logotipo del tenant.
-2. Utiliza `html2canvas` para capturar con alta fidelidad las gráficas vectoriales.
-3. Invoca `jsPDF` para compilar un reporte ejecutivo con tablas de indicadores y desgloses de rendimiento listo para juntas directivas.
+2. Compila métricas, tablas de resumen y desgloses ejecutivos de rendimiento con `jsPDF` listo para juntas directivas.
 
 ---
 

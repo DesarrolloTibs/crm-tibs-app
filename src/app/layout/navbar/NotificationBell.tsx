@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, AlertTriangle, Briefcase, Calendar, Info, MessageSquare } from 'lucide-react';
-import { useNotifications } from '@/hooks/useNotifications';
+import { useNotifications } from '@shared/hooks/useNotifications';
 import type { NotificationItem } from '@core/models/Notification';
 
 const NotificationBell: React.FC = () => {

@@ -3,6 +3,7 @@ import { Building2, Search, Plus } from 'lucide-react';
 import Table from '@shared/components/Table';
 import Button from '@shared/components/Button';
 import Input from '@shared/components/Input';
+import Select from '@shared/components/Select';
 import type { Company, CompanyFiltersState } from '../schemas/companies.schema';
 import { getCompaniesColumns } from '../utils/companies.columns';
 
@@ -11,6 +12,7 @@ interface CompaniesTableProps {
   totalCount: number;
   loading: boolean;
   isAdmin: boolean;
+  executiveOptions?: { value: string; label: string }[];
   filters: CompanyFiltersState;
   onFilterChange: <K extends keyof CompanyFiltersState>(key: K, value: CompanyFiltersState[K]) => void;
   onClearFilters: () => void;
@@ -23,6 +25,7 @@ export const CompaniesTable: React.FC<CompaniesTableProps> = ({
   companies,
   loading,
   isAdmin,
+  executiveOptions = [],
   filters,
   onFilterChange,
   onEdit,
@@ -73,6 +76,23 @@ export const CompaniesTable: React.FC<CompaniesTableProps> = ({
             containerClassName="w-full sm:w-60"
             className="focus:border-violet-500"
           />
+
+          {executiveOptions.length > 0 && (
+            <div className="w-48">
+              <Select
+                size="sm"
+                isSearchable={executiveOptions.length > 6}
+                value={
+                  executiveOptions.find((opt) => opt.value === filters.ejecutivoId) ||
+                  executiveOptions[0]
+                }
+                onChange={(selected: any) =>
+                  onFilterChange('ejecutivoId', selected?.value || 'all')
+                }
+                options={executiveOptions}
+              />
+            </div>
+          )}
 
           {/* Filtro de Estado */}
           <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs">

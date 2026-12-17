@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { Company } from '@core/models/Company';
+import { resolveAssigneeOption } from '@core/services/usersService';
 import type { CompanyFormData } from '../schemas/companies.schema';
 import { validateCompanyForm, INITIAL_COMPANY_FORM } from '../utils/companies.helpers';
 import Button from '@shared/components/Button';
@@ -112,8 +113,11 @@ export const CompanyForm: React.FC<CompanyFormProps> = ({
     await onSubmit(formData);
   };
 
-  const selectedExecutiveValue =
-    executives.find((opt) => opt.value === formData.ejecutivo_id) || null;
+  const selectedExecutiveValue = resolveAssigneeOption(
+    formData.ejecutivo_id,
+    executives,
+    initialData?.ejecutivo,
+  );
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">

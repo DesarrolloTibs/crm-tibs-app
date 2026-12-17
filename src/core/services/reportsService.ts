@@ -27,10 +27,12 @@ export interface DashboardData {
 }
 
 let dashboardDataCache: { data: DashboardData; timestamp: number; schema: string } | null = null;
-let pendingDashboardPromise: Promise<DashboardData> | null = null;
+const pendingDashboardPromises: Record<string, { token: symbol; promise: Promise<DashboardData> }> = {};
+let dashboardCacheEpoch = 0;
 
 export const clearDashboardCache = () => {
   dashboardDataCache = null;
+  dashboardCacheEpoch++;
 };
 
 /**
@@ -45,23 +47,30 @@ export const getDashboardData = async (forceRefresh = false): Promise<DashboardD
     return dashboardDataCache.data;
   }
 
-  if (pendingDashboardPromise) {
-    return pendingDashboardPromise;
+  if (!forceRefresh && currentSchema in pendingDashboardPromises) {
+    return pendingDashboardPromises[currentSchema].promise;
   }
 
+  const requestEpoch = dashboardCacheEpoch;
+  const token = Symbol();
   const promise = (async () => {
     try {
       const response = await axiosInstance.get(REPORTS.DASHBOARD);
       const raw = response.data?.data ?? response.data;
       const data = raw as DashboardData;
-      dashboardDataCache = { data, timestamp: Date.now(), schema: currentSchema };
+      // Avoid overwriting cache if tenant switched or cache cleared while request was in flight
+      if (requestEpoch === dashboardCacheEpoch && (configStore.getSelectedTenant()?.schema_name || 'public') === currentSchema) {
+        dashboardDataCache = { data, timestamp: Date.now(), schema: currentSchema };
+      }
       return data;
     } finally {
-      pendingDashboardPromise = null;
+      if (pendingDashboardPromises[currentSchema]?.token === token) {
+        delete pendingDashboardPromises[currentSchema];
+      }
     }
   })();
 
-  pendingDashboardPromise = promise;
+  pendingDashboardPromises[currentSchema] = { token, promise };
   return promise;
 };
 

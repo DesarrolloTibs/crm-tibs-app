@@ -1,5 +1,5 @@
 import React from 'react';
-import { getActivityColor } from '../../../../utils/activityColors';
+import { getActivityColor } from '@shared/utils/activityColors';
 import type { TypeActivity } from '../../schemas/activities.schema';
 
 interface ActivityTypeLegendProps {

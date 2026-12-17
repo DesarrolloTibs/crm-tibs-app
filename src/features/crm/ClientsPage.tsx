@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RefreshCw, Users } from 'lucide-react';
-import { useAuth } from '../../hooks/useAuth';
+import { useAuth } from '@features/auth';
 import { useConfigStore } from '@/store/useConfigStore';
 
 // Componentes Compartidos
@@ -53,7 +53,11 @@ import {
   clearCompaniesCache,
 } from '@core/services/companiesService';
 
-import { getActiveUsers } from '@core/services/usersService';
+import {
+  getActiveUsers,
+  INACTIVE_USERS_FILTER_LABEL,
+  INACTIVE_USERS_FILTER_VALUE,
+} from '@core/services/usersService';
 
 interface ClientsPageProps {
   defaultTab?: ClientsActiveTab;
@@ -222,11 +226,23 @@ export const ClientsPage: React.FC<ClientsPageProps> = ({ defaultTab = 'contacts
       }));
   }, [companies]);
 
+  const activeUserIds = useMemo(
+    () => new Set(executives.map(e => e.value)),
+    [executives],
+  );
+
+  const executiveFilterOptions = useMemo(() => {
+    const base = [{ value: 'all', label: 'Todos los ejecutivos' }, ...executives];
+    return isAdmin
+      ? [...base, { value: INACTIVE_USERS_FILTER_VALUE, label: INACTIVE_USERS_FILTER_LABEL }]
+      : base;
+  }, [executives, isAdmin]);
+
   // Métricas y filtrado de Contactos
   const contactStats = useMemo(() => calculateContactStats(clients), [clients]);
   const filteredContacts = useMemo(
-    () => filterContacts(clients, contactFilters),
-    [clients, contactFilters],
+    () => filterContacts(clients, contactFilters, activeUserIds),
+    [clients, contactFilters, activeUserIds],
   );
 
   const handleContactFilterChange = <K extends keyof ContactFiltersState>(
@@ -243,8 +259,8 @@ export const ClientsPage: React.FC<ClientsPageProps> = ({ defaultTab = 'contacts
   // Métricas y filtrado de Empresas
   const companyStats = useMemo(() => calculateCompanyStats(companies), [companies]);
   const filteredCompanies = useMemo(
-    () => filterCompanies(companies, companyFilters),
-    [companies, companyFilters],
+    () => filterCompanies(companies, companyFilters, activeUserIds),
+    [companies, companyFilters, activeUserIds],
   );
 
   const handleCompanyFilterChange = <K extends keyof CompanyFiltersState>(
@@ -508,6 +524,7 @@ export const ClientsPage: React.FC<ClientsPageProps> = ({ defaultTab = 'contacts
               totalCount={clients.length}
               loading={loading}
               isAdmin={isAdmin}
+              executiveOptions={executiveFilterOptions}
               filters={contactFilters}
               onFilterChange={handleContactFilterChange}
               onClearFilters={handleClearContactFilters}
@@ -524,6 +541,7 @@ export const ClientsPage: React.FC<ClientsPageProps> = ({ defaultTab = 'contacts
               totalCount={companies.length}
               loading={loading}
               isAdmin={isAdmin}
+              executiveOptions={executiveFilterOptions}
               filters={companyFilters}
               onFilterChange={handleCompanyFilterChange}
               onClearFilters={handleClearCompanyFilters}

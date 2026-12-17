@@ -184,6 +184,15 @@ export const SettingsPage: React.FC = () => {
   }, [isAdmin, isSuperAdmin]);
 
   const renderContent = () => {
+    if (!isAdmin && activeTab !== 'my-calendar') {
+      return <MyCalendarPage />;
+    }
+    if (
+      !isSuperAdmin &&
+      ['superadmin-tenants', 'superadmin-plans', 'superadmin-ai-credentials'].includes(activeTab)
+    ) {
+      return <MyCompanyPage />;
+    }
     switch (activeTab) {
       case 'my-calendar': return <MyCalendarPage />;
       case 'my-company':

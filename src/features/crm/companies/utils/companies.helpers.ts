@@ -6,6 +6,10 @@ import type {
   CompanyStats,
 } from '../schemas/companies.schema';
 import { companyValidationSchema } from '../schemas/companies.schema';
+import {
+  INACTIVE_USERS_FILTER_VALUE,
+  isAssignedToInactiveUser,
+} from '@core/services/usersService';
 
 export const INITIAL_COMPANY_FORM: CompanyFormData = {
   nombre: '',
@@ -74,7 +78,8 @@ export const calculateCompanyStats = (companies: Company[]): CompanyStats => {
  */
 export const filterCompanies = (
   companies: Company[],
-  filters: CompanyFiltersState
+  filters: CompanyFiltersState,
+  activeUserIds?: ReadonlySet<string>
 ): Company[] => {
   const normalizedSearch = filters.search.trim().toLowerCase();
 
@@ -103,7 +108,11 @@ export const filterCompanies = (
 
     // Coincidencia por ejecutivo responsable
     const matchesExecutive =
-      filters.ejecutivoId === 'all' || company.ejecutivo_id === filters.ejecutivoId;
+      filters.ejecutivoId === 'all'
+        ? true
+        : filters.ejecutivoId === INACTIVE_USERS_FILTER_VALUE
+        ? isAssignedToInactiveUser(company.ejecutivo_id, company.ejecutivo, activeUserIds)
+        : company.ejecutivo_id === filters.ejecutivoId;
 
     return matchesSearch && matchesStatus && matchesExecutive;
   });

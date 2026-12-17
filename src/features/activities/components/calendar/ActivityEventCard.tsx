@@ -1,7 +1,7 @@
 import React from 'react';
 import type { EventContentArg } from '@fullcalendar/core';
 import type { Activity } from '../../schemas/activities.schema';
-import { getActivityColor } from '../../../../utils/activityColors';
+import { getActivityColor } from '@shared/utils/activityColors';
 
 interface ActivityEventCardProps {
   eventInfo: EventContentArg;

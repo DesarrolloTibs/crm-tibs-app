@@ -4,6 +4,7 @@ import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 import { useSensor, useSensors, PointerSensor, TouchSensor } from '@dnd-kit/core';
 import { createAppSocket, safeDisconnect } from '@core/socket/socketClient';
 import type { Opportunity, Stage } from '@core/models/Opportunity';
+import type { User } from '@core/models/User';
 import {
   getOpportunities,
   createOpportunity,
@@ -11,6 +12,12 @@ import {
   deleteOpportunity,
   archiveOpportunity,
 } from '@core/services/opportunitiesService';
+import {
+  getActiveUsers,
+  INACTIVE_USERS_FILTER_LABEL,
+  INACTIVE_USERS_FILTER_VALUE,
+  isAssignedToInactiveUser,
+} from '@core/services/usersService';
 import { getActiveCatalogOptions } from '@core/services/opportunityCatalogsService';
 import type { OpportunityCatalogOption } from '@core/models/OpportunityCatalog';
 import { getMainPipeline, updateMainPipeline } from '@core/services/pipelinesService';
@@ -113,6 +120,7 @@ export function usePipeline() {
   const [stages, setStages] = useState<Stage[]>([]);
   const [visibleStageIds, setVisibleStageIds] = useState<string[]>([]);
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
+  const [activeUsers, setActiveUsers] = useState<User[]>([]);
   const [pipelineName, setPipelineName] = useState('');
   const [pipelineDescription, setPipelineDescription] = useState('');
   const [businessLines, setBusinessLines] = useState<OpportunityCatalogOption[]>([]);
@@ -268,7 +276,11 @@ export function usePipeline() {
   const fetchPipelineAndOpportunities = async () => {
     setLoading(true);
     try {
-      const pipelineData = await getMainPipeline();
+      const [pipelineData, usersData] = await Promise.all([
+        getMainPipeline(),
+        getActiveUsers().catch(() => []),
+      ]);
+      setActiveUsers([...usersData].sort((a, b) => a.username.localeCompare(b.username)));
       const loadedStages = enforceFirstActiveIsInitial(pipelineData.stages || []);
       setStages(loadedStages);
       setPipelineName(pipelineData.strname || 'Pipeline Comercial');
@@ -784,14 +796,19 @@ export function usePipeline() {
     }
   };
 
+  const activeUserIds = useMemo(
+    () => new Set(activeUsers.map(u => u.id).filter((id): id is string => Boolean(id))),
+    [activeUsers],
+  );
+
   const executives = useMemo(() => {
-    const execs = new Map<string, { id: string; username: string }>();
-    opportunities.forEach(o => {
-      if (o.ejecutivo?.id && !execs.has(o.ejecutivo.id))
-        execs.set(o.ejecutivo.id, { id: o.ejecutivo.id, username: o.ejecutivo.username });
-    });
-    return Array.from(execs.values());
-  }, [opportunities]);
+    const base = activeUsers
+      .filter((u): u is User & { id: string } => Boolean(u.id))
+      .map(u => ({ id: u.id, username: u.username }));
+    return isAdmin
+      ? [...base, { id: INACTIVE_USERS_FILTER_VALUE, username: INACTIVE_USERS_FILTER_LABEL }]
+      : base;
+  }, [activeUsers, isAdmin]);
 
   const contactsList = useMemo(() => {
     const map = new Map<string, { id: string; name: string }>();
@@ -849,7 +866,11 @@ export function usePipeline() {
               opp.cliente?.id === contactFilter ||
               oppContacts.some(c => c.id === contactFilter)
             : true;
-          const matchesExecutive = executiveFilter ? opp.ejecutivo_id === executiveFilter : true;
+          const matchesExecutive = !executiveFilter
+            ? true
+            : executiveFilter === INACTIVE_USERS_FILTER_VALUE
+              ? isAssignedToInactiveUser(opp.ejecutivo_id, opp.ejecutivo, activeUserIds)
+              : opp.ejecutivo_id === executiveFilter;
           const matchesStatus = statusFilter ? opp.stage_id === statusFilter : true;
           const matchesChannel = channelFilter
             ? (opp.canal_origen || 'manual').toLowerCase() === channelFilter.toLowerCase()
@@ -929,6 +950,16 @@ export function usePipeline() {
             const n = Number(rule.value) || 0;
             return op === 'eq' ? fv === n : op === 'gt' ? fv > n : op === 'lt' ? fv < n : true;
           }
+          if (rule.field === 'ejecutivo_id' && rule.value === INACTIVE_USERS_FILTER_VALUE) {
+            const isInactive = isAssignedToInactiveUser(
+              opp.ejecutivo_id,
+              opp.ejecutivo,
+              activeUserIds,
+            );
+            if (op === 'eq') return isInactive;
+            if (op === 'neq') return !isInactive;
+            return true;
+          }
           if (
             rule.field === 'stage_id' ||
             rule.field === 'ejecutivo_id' ||
@@ -964,6 +995,7 @@ export function usePipeline() {
       includeArchived,
       startDate,
       endDate,
+      activeUserIds,
     ],
   );
 

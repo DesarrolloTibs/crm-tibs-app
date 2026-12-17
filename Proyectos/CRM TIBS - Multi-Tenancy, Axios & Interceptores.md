@@ -36,12 +36,12 @@ sequenceDiagram
 
     alt Respuesta Exitosa (200 / 201)
         Backend-->>ResInt: Retorna { statusCode: 200, data: [...], timestamp }
-        ResInt->>ResInt: Desen vuelve payload: response.data = response.data.data
+        ResInt->>ResInt: Desenvuelve payload: response.data = response.data.data
         ResInt-->>UI: Retorna arreglo o entidad tipada directamente
     else Error de Autenticación (401 Unauthorized)
         Backend-->>ResInt: Error 401
-        ResInt->>Store: localStorage.removeItem('token')
-        ResInt->>UI: Redirige forzosamente a /login
+        ResInt->>Store: Intenta refresh / redirige a /login si falla
+        ResInt-->>UI: Rechaza petición
     else Límite de Cuota o Suscripción Expirada (402 Payment Required)
         Backend-->>ResInt: Error 402 { code: 'TOKENS_LIMIT_EXCEEDED' | 'SUBSCRIPTION_EXPIRED', ... }
         ResInt->>Modal: Dispara modal informativo con métricas de tokens / fecha renovación
@@ -81,7 +81,7 @@ axiosInstance.interceptors.request.use(
 ```
 
 > [!NOTE]
-> Cuando un usuario con rol `superadmin` utiliza el selector de inquilino [`TenantSelector.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/components/Navbar/TenantSelector.tsx), el cambio impacta inmediatamente a `configStore`. En la siguiente llamada HTTP, el interceptor inyecta el nuevo `schema_name`, conmutando de forma instantánea el contexto de datos sin recargar la aplicación.
+> Cuando un usuario con rol `superadmin` utiliza el selector de inquilino [`TenantSelector.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/app/layout/navbar/TenantSelector.tsx), la función `switchTenant()` limpia los cachés de [`usersService.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/core/services/usersService.ts) (`clearUsersCache()`) y [`reportsService.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/core/services/reportsService.ts) (`clearDashboardCache()`) antes de actualizar `configStore`. Ambos servicios indexan sus promesas en vuelo por esquema con guardia de *epoch* para evitar contaminación cruzada entre tenants si el cambio ocurre con una petición aún en curso.
 
 ---
 

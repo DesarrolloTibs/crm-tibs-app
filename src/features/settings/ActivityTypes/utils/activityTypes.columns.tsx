@@ -3,7 +3,7 @@ import type { ColumnDef } from '@shared/components/Table';
 import Button from '@shared/components/Button';
 import Badge from '@shared/components/Badge';
 import type { TypeActivity } from '../schemas/activityTypes.schema';
-import { getActivityColor } from '../../../../utils/activityColors';
+import { getActivityColor } from '@shared/utils/activityColors';
 
 interface ActivityTypesColumnsCallbacks {
   onEdit: (type: TypeActivity) => void;

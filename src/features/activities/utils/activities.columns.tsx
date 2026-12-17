@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import type { ColumnDef } from '@shared/components/Table';
 import type { Activity } from '../schemas/activities.schema';
 import Button from '@shared/components/Button';
-import { getActivityColor } from '../../../utils/activityColors';
+import { getActivityColor } from '@shared/utils/activityColors';
 import { Edit, Trash2, Bell, Building, User, Calendar, Briefcase } from 'lucide-react';
 
 interface ActivitiesColumnsParams {

@@ -44,7 +44,11 @@ import {
 import { getOpportunities } from '@core/services/opportunitiesService';
 import { getActiveClients } from '@core/services/clientsService';
 import { getCompanies } from '@core/services/companiesService';
-import { getActiveUsers } from '@core/services/usersService';
+import {
+  getActiveUsers,
+  INACTIVE_USERS_FILTER_LABEL,
+  INACTIVE_USERS_FILTER_VALUE,
+} from '@core/services/usersService';
 
 interface ActivitiesPageProps {
   defaultView?: ActivityViewMode;
@@ -294,10 +298,22 @@ export const ActivitiesPage: React.FC<ActivitiesPageProps> = ({ defaultView = 'c
   }, [schemaName]);
 
   // Filtrado reactivo
+  const activeUserIds = useMemo(
+    () => new Set(executives.map(e => e.value)),
+    [executives],
+  );
+
+  const userFilterOptions = useMemo(
+    () =>
+      isPrivilegedUser
+        ? [...executives, { value: INACTIVE_USERS_FILTER_VALUE, label: INACTIVE_USERS_FILTER_LABEL }]
+        : executives,
+    [executives, isPrivilegedUser],
+  );
 
   const filteredActivities = useMemo(
-    () => filterActivities(activities, filters),
-    [activities, filters],
+    () => filterActivities(activities, filters, activeUserIds),
+    [activities, filters, activeUserIds],
   );
 
   const paginatedActivities = useMemo(() => {
@@ -429,7 +445,7 @@ export const ActivitiesPage: React.FC<ActivitiesPageProps> = ({ defaultView = 'c
     if (!isAdmin) return user?.username || 'Ejecutivo';
     if (filters.userId === 'all') return 'Todos los usuarios';
     return (
-      executives.find(e => e.value === filters.userId)?.label ||
+      userFilterOptions.find(e => e.value === filters.userId)?.label ||
       (filters.userId === user?.id ? user?.username : 'Usuario') ||
       'Usuario'
     );
@@ -504,7 +520,7 @@ export const ActivitiesPage: React.FC<ActivitiesPageProps> = ({ defaultView = 'c
               onFilterChange={handleFilterChange}
               onClearFilters={handleClearFilters}
               activityTypes={activityTypes}
-              userOptions={executives}
+              userOptions={userFilterOptions}
               isAdmin={isPrivilegedUser}
               currentUserId={user?.id}
               currentUserName={user?.username}

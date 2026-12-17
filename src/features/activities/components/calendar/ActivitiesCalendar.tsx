@@ -9,7 +9,7 @@ import esLocale from '@fullcalendar/core/locales/es';
 import { Bell } from 'lucide-react';
 
 import type { Activity, TypeActivity } from '../../schemas/activities.schema';
-import { getActivityColor } from '../../../../utils/activityColors';
+import { getActivityColor } from '@shared/utils/activityColors';
 import ActivityTypeLegend from './ActivityTypeLegend';
 import ActivityEventCard from './ActivityEventCard';
 import ActivityPopover from './ActivityPopover';

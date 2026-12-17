@@ -3,7 +3,7 @@ import type { Ticket, TicketStage } from '@core/models/Ticket';
 import type { User } from '@core/models/User';
 import type { Client } from '@core/models/Client';
 import { getClients } from '@core/services/clientsService';
-import { getUsers } from '@core/services/usersService';
+import { getActiveUsers, resolveAssigneeOption } from '@core/services/usersService';
 import { useAuth } from '@features/auth';
 import StageStepper from '@shared/components/StageStepper';
 import Select from '@shared/components/Select';
@@ -65,12 +65,12 @@ const TicketDetail: React.FC<Props> = ({ ticket, stages, onSave, onCancel, onCon
   useEffect(() => {
     const loadDependencies = async () => {
       try {
-        const [allClients, allUsers] = await Promise.all([
+        const [allClients, activeUsers] = await Promise.all([
           getClients(),
-          getUsers(),
+          getActiveUsers(),
         ]);
         setClients(allClients);
-        setUsers(allUsers.filter(u => u.isActive));
+        setUsers(activeUsers.filter(u => u.id && u.isActive !== false));
       } catch (err) {
         console.error('Error al cargar dependencias de ticket:', err);
       } finally {
@@ -167,11 +167,17 @@ const TicketDetail: React.FC<Props> = ({ ticket, stages, onSave, onCancel, onCon
 
   const agentOptions = [
     ...(!responsableId ? [{ value: '', label: '-- Sin responsable --' }] : []),
-    ...users.map(u => ({
-      value: u.id,
-      label: u.username,
-    })),
+    ...users
+      .filter((u): u is User & { id: string } => Boolean(u.id))
+      .map(u => ({
+        value: u.id,
+        label: u.username,
+      })),
   ];
+
+  const selectedAgentValue =
+    resolveAssigneeOption(responsableId, agentOptions, ticket?.responsable) ||
+    (!responsableId ? agentOptions[0] : null);
 
   const incidenceTypeOptions = [
     { value: 'Soporte Técnico', label: 'Soporte Técnico' },
@@ -269,7 +275,7 @@ const TicketDetail: React.FC<Props> = ({ ticket, stages, onSave, onCancel, onCon
           <Select
             label="Agente Responsable"
             inputId="responsable_id_select"
-            value={agentOptions.find(opt => opt.value === (responsableId || '')) || agentOptions[0]}
+            value={selectedAgentValue}
             onChange={(val: any) => setResponsableId(val && val.value ? val.value : null)}
             options={agentOptions}
             placeholder="-- Seleccione un Agente --"

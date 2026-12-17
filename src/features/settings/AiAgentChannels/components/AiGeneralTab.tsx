@@ -6,6 +6,7 @@ import {
   LayoutGrid,
   Table as TableIcon,
 } from 'lucide-react';
+import { resolveAssigneeOption } from '@core/services/usersService';
 import Button from '@shared/components/Button';
 import Input from '@shared/components/Input';
 import Select from '@shared/components/Select';
@@ -68,10 +69,18 @@ export const AiGeneralTab: React.FC<AiGeneralTabProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<SubAgentStatusFilter>('all');
 
-  const userOptions = users.map((u) => ({
-    value: u.id,
-    label: `${u.username} (${u.role})`,
-  }));
+  const userOptions = users
+    .filter((u) => u?.id && u.isActive !== false)
+    .map((u) => ({
+      value: u.id,
+      label: `${u.username} (${u.role})`,
+    }));
+  const selectedDefaultUser = resolveAssigneeOption(
+    defaultUserId,
+    userOptions,
+    users.find((u) => u?.id === defaultUserId),
+    true,
+  );
 
   const filteredSubAgents = subAgents.filter((agent) => {
     const matchesSearch =
@@ -267,7 +276,7 @@ export const AiGeneralTab: React.FC<AiGeneralTabProps> = ({
             </label>
             <Select
               inputId="defaultUserId"
-              value={userOptions.find((opt) => opt.value === defaultUserId)}
+              value={selectedDefaultUser}
               onChange={(selected) => setDefaultUserId(selected ? selected.value : '')}
               options={userOptions}
               error={generalErrors?.defaultUserId}

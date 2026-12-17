@@ -8,6 +8,10 @@ import type {
   ActivityStats,
 } from '../schemas/activities.schema';
 import { activityValidationSchema } from '../schemas/activities.schema';
+import {
+  INACTIVE_USERS_FILTER_VALUE,
+  isAssignedToInactiveUser,
+} from '@core/services/usersService';
 
 /**
  * Convierte una fecha ISO o string a formato compatible con input datetime-local (YYYY-MM-DDTHH:mm)
@@ -114,7 +118,8 @@ export const calculateActivityStats = (activities: Activity[]): ActivityStats =>
  */
 export const filterActivities = (
   activities: Activity[],
-  filters: ActivityFiltersState
+  filters: ActivityFiltersState,
+  activeUserIds?: ReadonlySet<string>,
 ): Activity[] => {
   const normalizedSearch = filters.search.trim().toLowerCase();
 
@@ -137,11 +142,13 @@ export const filterActivities = (
       oppMatch;
 
     // Coincidencia por usuario
+    const ownerId = act.userId || act.user?.id;
     const matchesUser =
-      filters.userId === 'all' ||
-      !filters.userId ||
-      act.userId === filters.userId ||
-      act.user?.id === filters.userId;
+      filters.userId === 'all' || !filters.userId
+        ? true
+        : filters.userId === INACTIVE_USERS_FILTER_VALUE
+        ? isAssignedToInactiveUser(ownerId, act.user, activeUserIds)
+        : act.userId === filters.userId || act.user?.id === filters.userId;
 
     // Coincidencia por tipo de actividad
     const matchesType =

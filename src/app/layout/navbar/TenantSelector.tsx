@@ -1,8 +1,10 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Building2, ChevronDown, Check, Lock } from 'lucide-react';
-import { useConfigStore, configStore } from '@/store/useConfigStore';
+import { useConfigStore, configStore, type SelectedTenant } from '@/store/useConfigStore';
 import { getTenants } from '@core/services/tenantsService';
+import { clearUsersCache } from '@core/services/usersService';
+import { clearDashboardCache } from '@core/services/reportsService';
 
 interface Props {
   activeTab?: string;
@@ -36,16 +38,22 @@ const TenantSelector: React.FC<Props> = ({ activeTab: propActiveTab }) => {
     return () => window.removeEventListener('settingsTabChanged', handleTabChange);
   }, []);
 
+  const switchTenant = useCallback((tenant: SelectedTenant | null) => {
+    clearUsersCache();
+    clearDashboardCache();
+    setSelectedTenant(tenant);
+  }, [setSelectedTenant]);
+
   const isSuperAdminSection = location.pathname.startsWith('/settings') && SUPERADMIN_ONLY_TABS.includes(currentTab);
 
   useEffect(() => {
     if (isSuperAdminSection) {
       setIsOpen(false);
       if (selectedTenant !== null) {
-        setSelectedTenant(null);
+        switchTenant(null);
       }
     }
-  }, [isSuperAdminSection, selectedTenant, setSelectedTenant]);
+  }, [isSuperAdminSection, selectedTenant, switchTenant]);
 
   useEffect(() => {
     setIsOpen(false);
@@ -75,7 +83,7 @@ const TenantSelector: React.FC<Props> = ({ activeTab: propActiveTab }) => {
         if (currentSelected && Array.isArray(data)) {
           const exists = data.some((t: any) => t.id === currentSelected.id || t.schema_name === currentSelected.schema_name);
           if (!exists) {
-            setSelectedTenant(null);
+            switchTenant(null);
           }
         }
       } catch (err) {
@@ -84,7 +92,7 @@ const TenantSelector: React.FC<Props> = ({ activeTab: propActiveTab }) => {
     };
 
     fetchFreshTenants();
-  }, [setTenants, setSelectedTenant]);
+  }, [setTenants, switchTenant]);
 
   useEffect(() => {
     if (isOpen) {
@@ -94,16 +102,16 @@ const TenantSelector: React.FC<Props> = ({ activeTab: propActiveTab }) => {
         if (currentSelected && Array.isArray(data)) {
           const exists = data.some((t: any) => t.id === currentSelected.id || t.schema_name === currentSelected.schema_name);
           if (!exists) {
-            setSelectedTenant(null);
+            switchTenant(null);
           }
         }
       }).catch(() => {});
     }
-  }, [isOpen, setTenants, setSelectedTenant]);
+  }, [isOpen, setTenants, switchTenant]);
 
   const handleSelect = (t: any) => {
     if (isSuperAdminSection) return;
-    setSelectedTenant({
+    switchTenant({
       id: t.id,
       name: t.name,
       schema_name: t.schema_name,
@@ -113,7 +121,7 @@ const TenantSelector: React.FC<Props> = ({ activeTab: propActiveTab }) => {
 
   const handleClear = () => {
     if (isSuperAdminSection) return;
-    setSelectedTenant(null);
+    switchTenant(null);
     setIsOpen(false);
   };
 

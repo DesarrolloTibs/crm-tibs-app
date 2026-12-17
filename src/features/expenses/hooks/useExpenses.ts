@@ -5,9 +5,15 @@ import {
   updateExpense,
   deleteExpense,
 } from '@core/services/expensesService';
-import { getUsers } from '@core/services/usersService';
+import {
+  getActiveUsers,
+  INACTIVE_USERS_FILTER_LABEL,
+  INACTIVE_USERS_FILTER_VALUE,
+  isAssignedToInactiveUser,
+} from '@core/services/usersService';
 import type { Expense } from '@core/models/Expense';
 import type { User as UserModel } from '@core/models/User';
+import { useAuth } from '@features/auth';
 import { useConfigStore } from '@/store/useConfigStore';
 import useDebounce from '@shared/hooks/useDebounce';
 import useNotification from '@shared/hooks/useNotification';
@@ -20,6 +26,7 @@ const INITIAL_FILTERS: ExpenseFiltersState = {
 };
 
 export function useExpenses() {
+  const { isAdmin } = useAuth();
   const { selectedTenant } = useConfigStore();
   const schemaName = selectedTenant?.schema_name;
 
@@ -53,8 +60,8 @@ export function useExpenses() {
 
   useEffect(() => {
     fetchExpenses();
-    getUsers()
-      .then(d => setUsers(d.sort((a, b) => a.username.localeCompare(b.username))))
+    getActiveUsers()
+      .then(d => setUsers([...d].sort((a, b) => a.username.localeCompare(b.username))))
       .catch(console.error);
   }, [fetchExpenses, schemaName]);
 
@@ -133,23 +140,34 @@ export function useExpenses() {
     fetchExpenses();
   };
 
-  const userOptions = useMemo(
-    () =>
-      users
-        .filter((u): u is UserModel & { id: string } => !!u.id)
-        .map(u => ({ value: u.id, label: u.username })),
+  const activeUserIds = useMemo(
+    () => new Set(users.map(u => u.id).filter((id): id is string => Boolean(id))),
     [users],
   );
+
+  const userOptions = useMemo(() => {
+    const base = users
+      .filter((u): u is UserModel & { id: string } => !!u.id)
+      .map(u => ({ value: u.id, label: u.username }));
+    return isAdmin
+      ? [...base, { value: INACTIVE_USERS_FILTER_VALUE, label: INACTIVE_USERS_FILTER_LABEL }]
+      : base;
+  }, [users, isAdmin]);
 
   const filteredExpenses = useMemo(() => {
     const c = debouncedConcept.trim().toLowerCase();
     return expenses.filter(e => {
       const matchesConcept = !c || (e.concepto || '').toLowerCase().includes(c);
-      const matchesUser = !filters.user || e.usuario?.id === filters.user;
+      const ownerId = e.usuario?.id || (e as any).usuario_id;
+      const matchesUser = !filters.user
+        ? true
+        : filters.user === INACTIVE_USERS_FILTER_VALUE
+          ? isAssignedToInactiveUser(ownerId, e.usuario, activeUserIds)
+          : ownerId === filters.user;
       const matchesDate = !filters.date || e.fecha.startsWith(filters.date);
       return matchesConcept && matchesUser && matchesDate;
     });
-  }, [expenses, debouncedConcept, filters.user, filters.date]);
+  }, [expenses, debouncedConcept, filters.user, filters.date, activeUserIds]);
 
   return {
     expenses: filteredExpenses,

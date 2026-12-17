@@ -9,7 +9,7 @@ import Notification from '@shared/components/Notification';
 import Button from '@shared/components/Button';
 import ProductFiltersBar from '../components/ProductFiltersBar';
 import { useProducts } from '../hooks/useProducts';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuth } from '@features/auth';
 
 const ProductsPage: React.FC = () => {
   const { isAdmin } = useAuth();

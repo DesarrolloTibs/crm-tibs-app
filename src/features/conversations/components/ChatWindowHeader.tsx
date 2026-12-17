@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, Bot, Users, Clock, AlertTriangle, ShieldCheck } from 'lucide-react';
 import type { Conversation } from '@core/models/Conversation';
+import { resolveAssigneeOption } from '@core/services/usersService';
 import Select from '@shared/components/Select';
 import Button from '@shared/components/Button';
 import Switch from '@shared/components/Switch';
@@ -25,6 +26,18 @@ const ChatWindowHeader: React.FC<ChatWindowHeaderProps> = ({
   onOpenTemplates,
 }) => {
   const windowStatus = getWhatsAppWindowStatus(conv);
+  const userOptions = allUsers
+    .filter((u: any) => u?.id && u.isActive !== false)
+    .map((u: any) => ({
+      value: u.id,
+      label: `${u.username} (${u.role})`,
+    }));
+  const selectedUserValue = resolveAssigneeOption(
+    conv.assignedUserId,
+    userOptions,
+    conv.assignedUser,
+    true,
+  );
 
   return (
     <header className="p-4 border-b border-gray-150 bg-white flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xs">
@@ -87,20 +100,13 @@ const ChatWindowHeader: React.FC<ChatWindowHeaderProps> = ({
         <div className="w-48 sm:w-56">
           <Select
             size="sm"
-            isSearchable={allUsers.length > 6}
+            isSearchable={userOptions.length > 6}
             placeholder="-- Seleccionar Ejecutivo --"
-            value={
-              allUsers
-                .map((u: any) => ({ value: u.id, label: `${u.username} (${u.role})` }))
-                .find((opt) => opt.value === conv.assignedUserId) || null
-            }
+            value={selectedUserValue}
             onChange={(selected: any) => {
               if (selected?.value) onAssignUser(selected.value);
             }}
-            options={allUsers.map((u: any) => ({
-              value: u.id,
-              label: `${u.username} (${u.role})`,
-            }))}
+            options={userOptions}
           />
         </div>
       </div>

@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { createAppSocket, safeDisconnect } from '../core/socket/socketClient';
-import type { NotificationItem } from '../core/models/Notification';
+import { createAppSocket, safeDisconnect } from '@core/socket/socketClient';
+import type { NotificationItem } from '@core/models/Notification';
 import { getMyNotifications, markNotificationAsRead, markAllNotificationsAsRead } from '@core/services/notificationsService';
-import { useAuth } from './useAuth';
+import { useAuth } from '@features/auth';
 
 export const useNotifications = () => {
   const { user } = useAuth();
@@ -69,7 +69,6 @@ export const useNotifications = () => {
       safeDisconnect(socket);
     };
   }, [user?.id, user?.sub]);
-
 
   const handleMarkAsRead = async (id: string) => {
     try {

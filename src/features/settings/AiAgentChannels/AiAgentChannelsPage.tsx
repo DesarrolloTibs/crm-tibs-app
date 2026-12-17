@@ -7,7 +7,7 @@ import Button from '@shared/components/Button';
 import Notification from '@shared/components/Notification';
 import ConfirmModal from '@shared/components/ConfirmModal';
 import Loader from '@shared/components/Loader';
-import { showToast } from '../../../utils/toast';
+import { showToast } from '@shared/utils/toast';
 
 // Subcomponentes Modulares de Agente IA & Canales
 import { AiAgentStatsBanner } from './components/AiAgentStatsBanner';

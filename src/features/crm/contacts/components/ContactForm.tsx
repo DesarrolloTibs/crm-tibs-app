@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import type { Client } from '@core/models/Client';
 import { ClientCategory } from '@core/models/Client';
+import { resolveAssigneeOption } from '@core/services/usersService';
 import type { ContactFormData } from '../schemas/contacts.schema';
 import { validateContactForm, INITIAL_CONTACT_FORM } from '../utils/contacts.helpers';
 import Button from '@shared/components/Button';
@@ -148,8 +149,11 @@ export const ContactForm: React.FC<ContactFormProps> = ({
     label: c,
   }));
 
-  const selectedExecutiveValue =
-    executives.find((opt) => opt.value === formData.ejecutivo_id) || null;
+  const selectedExecutiveValue = resolveAssigneeOption(
+    formData.ejecutivo_id,
+    executives,
+    initialData?.ejecutivo,
+  );
 
   const selectedCompanyValue = formData.companyId
     ? companies.find((opt) => opt.value === formData.companyId) || {

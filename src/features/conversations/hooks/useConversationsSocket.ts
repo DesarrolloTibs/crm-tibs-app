@@ -4,7 +4,7 @@ import { Socket } from 'socket.io-client';
 import { createAppSocket, safeDisconnect } from '@core/socket/socketClient';
 import { useAuth } from '@features/auth';
 import { useConfigStore } from '@/store/useConfigStore';
-import { getUsers } from '@core/services/usersService';
+import { getActiveUsers } from '@core/services/usersService';
 import type {
   Conversation,
   Message,
@@ -127,7 +127,7 @@ export function useConversationsSocket() {
         setLoading(true);
         const [, usersList] = await Promise.all([
           loadConversationsList(urlConvId || undefined),
-          getUsers(),
+          getActiveUsers(),
         ]);
         setAllUsers(usersList);
       } catch (err) {

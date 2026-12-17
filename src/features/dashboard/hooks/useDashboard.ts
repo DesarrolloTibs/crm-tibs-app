@@ -4,6 +4,13 @@ import { useAuth } from '@features/auth';
 import { useConfigStore } from '@/store/useConfigStore';
 import { getDashboardData } from '@core/services/reportsService';
 import type { DashboardIndicator } from '@core/services/reportsService';
+import {
+  getActiveUsers,
+  INACTIVE_USERS_FILTER_LABEL,
+  INACTIVE_USERS_FILTER_VALUE,
+  isAssignedToInactiveUser,
+} from '@core/services/usersService';
+import type { User } from '@core/models/User';
 import type { Opportunity } from '@core/models/Opportunity';
 import type { Ticket } from '@core/models/Ticket';
 import { formatCurrency, getMonthYearString } from '@shared/utils/formatters';
@@ -81,6 +88,7 @@ export function useDashboard() {
   // ── Raw data ──
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<DashboardData | null>(null);
+  const [activeUsers, setActiveUsers] = useState<User[]>([]);
 
   // ── Filters ──
   const [activeTab, setActiveTab] = useState<ActiveTab>('commercial');
@@ -123,7 +131,11 @@ export function useDashboard() {
   const fetchData = async () => {
     try {
       setLoading(true);
-      const res = await getDashboardData();
+      const [res, activeUsersRes] = await Promise.all([
+        getDashboardData(),
+        getActiveUsers().catch(() => []),
+      ]);
+      setActiveUsers([...activeUsersRes].sort((a, b) => a.username.localeCompare(b.username)));
       const safePipelines = Array.isArray(res?.pipelines) ? res.pipelines : [];
       const safeHelpdesks = Array.isArray(res?.helpdesks) ? res.helpdesks : [];
       const safeOpps = Array.isArray(res?.opportunities) ? res.opportunities : [];
@@ -208,17 +220,36 @@ export function useDashboard() {
   // ── Select options ──
   const pipelineOptions = useMemo(() => data?.pipelines.map(p => ({ value: p.id, label: p.strname })) ?? [], [data]);
   const helpdeskOptions = useMemo(() => data?.helpdesks.map(h => ({ value: h.id, label: h.strname })) ?? [], [data]);
+  const activeUserIds = useMemo(
+    () => new Set(activeUsers.map(u => u.id).filter((id): id is string => Boolean(id))),
+    [activeUsers],
+  );
+
   const executiveOptions = useMemo(() => {
     if (!data) return [];
-    return [{ value: 'all', label: 'Todos los ejecutivos' }, ...data.executives.map(e => ({ value: e.id, label: `${e.username} (${e.role})` }))];
-  }, [data]);
+    const activeSource =
+      activeUsers.length > 0
+        ? activeUsers.filter(u => Boolean(u.id))
+        : data.executives.filter((e: any) => e?.isActive !== false && e?.role !== 'superadmin');
+    const base = [
+      { value: 'all', label: 'Todos los ejecutivos' },
+      ...activeSource.map((e: any) => ({ value: e.id, label: `${e.username} (${e.role})` })),
+    ];
+    return isAdmin
+      ? [...base, { value: INACTIVE_USERS_FILTER_VALUE, label: INACTIVE_USERS_FILTER_LABEL }]
+      : base;
+  }, [data, activeUsers, isAdmin]);
   const activeCurrency = useMemo(() => currencyFilter === 'USD' ? 'USD' : 'MXN', [currencyFilter]);
 
   // ── Filtered data ──
   const filteredOpps = useMemo(() => {
     if (!data) return [];
     let list = data.opportunities.filter(o => o.pipeline_id === selectedPipelineId);
-    if (selectedExecutiveId !== 'all') list = list.filter(o => o.ejecutivo_id === selectedExecutiveId);
+    if (selectedExecutiveId === INACTIVE_USERS_FILTER_VALUE) {
+      list = list.filter(o => isAssignedToInactiveUser(o.ejecutivo_id, o.ejecutivo, activeUserIds));
+    } else if (selectedExecutiveId !== 'all') {
+      list = list.filter(o => o.ejecutivo_id === selectedExecutiveId);
+    }
     if (currencyFilter === 'USD') list = list.filter(o => o.moneda === 'USD');
     else if (currencyFilter === 'MXN') list = list.filter(o => o.moneda === 'MXN');
     if (startDate || endDate) {
@@ -237,12 +268,16 @@ export function useDashboard() {
       });
     }
     return list;
-  }, [data, selectedPipelineId, selectedExecutiveId, datePeriod, startDate, endDate, currencyFilter]);
+  }, [data, selectedPipelineId, selectedExecutiveId, datePeriod, startDate, endDate, currencyFilter, activeUserIds]);
 
   const filteredTickets = useMemo(() => {
     if (!data) return [];
     let list = data.tickets.filter(t => t.helpdesk_id === selectedHelpdeskId);
-    if (selectedExecutiveId !== 'all') list = list.filter(t => t.responsable_id === selectedExecutiveId);
+    if (selectedExecutiveId === INACTIVE_USERS_FILTER_VALUE) {
+      list = list.filter(t => isAssignedToInactiveUser(t.responsable_id, t.responsable, activeUserIds));
+    } else if (selectedExecutiveId !== 'all') {
+      list = list.filter(t => t.responsable_id === selectedExecutiveId);
+    }
     if (startDate || endDate) {
       const s = startDate ? new Date(startDate).getTime() : -Infinity;
       const e = endDate ? new Date(endDate).setHours(23,59,59,999) : Infinity;
@@ -259,7 +294,7 @@ export function useDashboard() {
       });
     }
     return list;
-  }, [data, selectedHelpdeskId, selectedExecutiveId, datePeriod, startDate, endDate]);
+  }, [data, selectedHelpdeskId, selectedExecutiveId, datePeriod, startDate, endDate, activeUserIds]);
 
   const currentIndicators = useMemo(() => {
     if (!data) return [];

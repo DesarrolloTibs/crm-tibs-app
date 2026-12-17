@@ -7,6 +7,10 @@ import type {
 } from '../schemas/contacts.schema';
 import { contactValidationSchema } from '../schemas/contacts.schema';
 import { ClientCategory } from '@core/models/Client';
+import {
+  INACTIVE_USERS_FILTER_VALUE,
+  isAssignedToInactiveUser,
+} from '@core/services/usersService';
 
 export const INITIAL_CONTACT_FORM: ContactFormData = {
   nombre: '',
@@ -82,7 +86,8 @@ export const calculateContactStats = (clients: Client[]): ContactStats => {
  */
 export const filterContacts = (
   clients: Client[],
-  filters: ContactFiltersState
+  filters: ContactFiltersState,
+  activeUserIds?: ReadonlySet<string>
 ): Client[] => {
   const normalizedSearch = filters.search.trim().toLowerCase();
 
@@ -115,7 +120,11 @@ export const filterContacts = (
 
     // Coincidencia por ejecutivo responsable
     const matchesExecutive =
-      filters.ejecutivoId === 'all' || client.ejecutivo_id === filters.ejecutivoId;
+      filters.ejecutivoId === 'all'
+        ? true
+        : filters.ejecutivoId === INACTIVE_USERS_FILTER_VALUE
+        ? isAssignedToInactiveUser(client.ejecutivo_id, client.ejecutivo, activeUserIds)
+        : client.ejecutivo_id === filters.ejecutivoId;
 
     // Coincidencia por empresa
     const matchesCompany =

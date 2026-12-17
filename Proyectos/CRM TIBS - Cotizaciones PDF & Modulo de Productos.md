@@ -13,7 +13,7 @@ status: produccion
 
 # 📦 CRM TIBS — Cotizaciones PDF & Módulo de Productos
 
-Este documento detalla la estructura del **Catálogo de Productos y Servicios**, la integración de directivas de cotización para el **Agente de IA**, el motor de generación de documentos PDF mediante **jsPDF** ([`jspdf`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/package.json)) y la detección reactiva de tarjetas descargables de cotización en el feed del chat ([`messageUtils.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/utils/messageUtils.tsx)).
+Este documento detalla la estructura del **Catálogo de Productos y Servicios**, la integración de directivas de cotización para el **Agente de IA**, el motor de generación de documentos PDF mediante **jsPDF** ([`jspdf`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/package.json)) y la detección reactiva de tarjetas descargables de cotización en el feed del chat ([`messageUtils.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/conversations/utils/messageUtils.tsx)).
 
 ---
 
@@ -44,7 +44,7 @@ sequenceDiagram
 
 ## 🏷️ 1. Módulo de Productos y Notas para el Agente de IA
 
-El catálogo comercial opera a través del formulario reactivo [`ProductForm.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/components/Product/ProductForm.tsx) y la vista tabular homologada [`ProductsTable.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/components/Product/ProductsTable.tsx) sobre el componente compartido `Table` (variante `cards`), integrando ordenamiento por código, precio o nombre, previsualización de imágenes de portada y control de estado (activo/inactivo). Cada producto o servicio registra:
+El catálogo comercial opera a través del formulario reactivo [`ProductForm.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/products/components/ProductForm.tsx) y la vista tabular homologada [`ProductsTable.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/products/components/ProductsTable.tsx) sobre el componente compartido `Table` (variante `cards`), integrando ordenamiento por código, precio o nombre, previsualización de imágenes de portada y control de estado (activo/inactivo). Cada producto o servicio registra:
 * **Datos Comerciales:** Nombre, código SKU, precio base, moneda (MXN/USD) y descripción detallada.
 * **Archivos Adjuntos (`ProductFilesTab.tsx`):** Fichas técnicas, catálogos en PDF y hojas de especificaciones.
 * **Notas Libres para el Agente de IA:** Campo de texto libre donde los administradores definen reglas de negociación (e.g. *"Si el cliente solicita más de 10 unidades, ofrecer 10% de descuento; tiempo de entrega 3 días hábiles"*). El bot de IA lee estas notas al vuelo durante las conversaciones en vivo.
@@ -53,7 +53,7 @@ El catálogo comercial opera a través del formulario reactivo [`ProductForm.tsx
 
 ## 🔍 2. Detección Inteligente de Enlaces PDF en Mensajes
 
-Para evitar que los usuarios y clientes vean enlaces crudos e inamistosos, [`src/utils/messageUtils.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/utils/messageUtils.tsx) analiza el texto entrante mediante expresiones regulares:
+Para evitar que los usuarios y clientes vean enlaces crudos e inamistosos, [`messageUtils.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/conversations/utils/messageUtils.tsx) analiza el texto entrante mediante expresiones regulares:
 
 ```typescript
 const pdfMatch = content.match(
@@ -72,19 +72,19 @@ Cuando la expresión regular encuentra una coincidencia:
 ## 📑 3. Motor de Generación de Reportes con jsPDF
 
 El frontend utiliza [`jspdf`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/package.json) y el plugin [`jspdf-autotable`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/package.json) en múltiples dominios:
-* **Pipeline Comercial ([`usePipeline.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/hooks/usePipeline.ts)):** Exportación tabular de acuerdos, importes, probabilidades de cierre y ejecutivos a cargo.
-* **Actividades ([`useActivities.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/hooks/useActivities.ts)):** Resumen cronológico de reuniones y llamadas realizadas por el equipo.
-* **Tickets de Soporte ([`useHelpdesk.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/hooks/useHelpdesk.ts)):** Reporte de incidencias por prioridad y días en etapa.
-* **Dashboard ([`useDashboard.ts`](file:///Users/eimvi/Documents/GitHub/crm-tibs-app/src/hooks/useDashboard.ts)):** Resumen ejecutivo con métricas de ventas y soporte.
+* **Pipeline Comercial ([`usePipeline.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/pipeline/hooks/usePipeline.ts)):** Exportación tabular de acuerdos, importes, probabilidades de cierre y ejecutivos a cargo.
+* **Actividades ([`activities.helpers.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/activities/utils/activities.helpers.ts)):** Resumen cronológico de reuniones y llamadas realizadas por el equipo desde `ActivitiesPage.tsx`.
+* **Tickets de Soporte ([`useHelpdesk.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/helpdesk/hooks/useHelpdesk.ts)):** Reporte de incidencias por prioridad y días en etapa.
+* **Dashboard ([`useDashboard.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/dashboard/hooks/useDashboard.ts)):** Resumen ejecutivo con métricas de ventas y soporte.
 
 ---
 
-## 💸 4. Control de Gastos Corporativos (`src/pages/ExpensesPage.tsx` y `src/components/Expense/`)
+## 💸 4. Control de Gastos Corporativos (`src/features/expenses/`)
 
 El módulo de egresos y fiscalización de gastos operativos permite registrar, categorizar y auditar desembolsos corporativos:
 
-* **Orquestador Principal ([`ExpensesPage.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/expenses/pages/ExpensesPage.tsx)):**
-  - Integra la carga de gastos mediante `expensesService.ts`, barra de filtros superiores y modales interactivos.
+* **Orquestador Principal ([`ExpensesPage.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/expenses/pages/ExpensesPage.tsx) & [`useExpenses.ts`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/expenses/hooks/useExpenses.ts)):**
+  - Integra la carga de gastos mediante `expensesService.ts`, filtro por usuario activo (`getActiveUsers()` + `"Usuarios inactivos"` exclusivo para administradores) y modales interactivos.
 * **Sanitización Estricta de Payloads (`expensesService.ts` & `ExpenseForm.tsx`):**
   - Sanitización en cliente (`sanitizeExpensePayload`) para cumplir con `forbidNonWhitelisted: true` en el backend NestJS (evitando error 400 Bad Request).
   - Al enviar `POST /api/expenses` o `PATCH /api/expenses/:id`, se descartan metadatos (`id`, `createdAt`, `usuario_id`, `receiptUrl`) y relaciones (`client`, `opportunity`, `usuario`).
@@ -92,15 +92,8 @@ El módulo de egresos y fiscalización de gastos operativos permite registrar, c
 * **Selector Dinámico y Formato de Clientes (`formatClientLabel`):**
   - Formateo defensivo que evita concatenaciones con guiones fijos o vacíos (`Jonathan - -`). Agrupa `[nombre, apellido]` y solo agrega paréntesis con `[empresa, puesto]` si contienen datos válidos: `Nombre Completo (Empresa - Puesto)`.
 * **Tabla Homologada TanStack ([`ExpensesTable.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/expenses/components/ExpensesTable.tsx)):**
-  - Implementada sobre el componente compartido `Table` (`src/components/shared/Table`) con variante `cards`.
-  - Columnas estructuradas con `ColumnDef<Expense>`:
-    - **Concepto / Descripción:** Detalle del gasto con categoría asociada.
-    - **Importe Monetario:** Formateo en divisa con identificador de moneda (`MXN` / `USD`).
-    - **Fecha:** Fecha del gasto formateada con soporte de ordenamiento interactivo.
-    - **Responsable:** Usuario o ejecutivo que reportó el desembolso.
-    - **Asociado A:** Badge contextual de Cliente o Oportunidad con nombre seguro.
-    - **Comprobante:** Icono y enlace interactivo para visualizar o descargar la factura / recibo adjunto ([`ReceiptUploadModal.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/expenses/components/ReceiptUploadModal.tsx)).
-    - **Acciones:** Menú contextual para edición y confirmación de eliminación segura.
+  - Implementada sobre el componente compartido `Table` ([`src/shared/components/Table/`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/shared/components/Table/)) con variante `cards`.
+  - Columnas estructuradas con `ColumnDef<Expense>`: concepto, importe (`MXN`/`USD`), fecha, responsable, asociado a, comprobante ([`ReceiptUploadModal.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/expenses/components/ReceiptUploadModal.tsx)) y acciones.
 * **Filtros y Formularios:**
   - [`ExpenseFiltersBar.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/expenses/components/ExpenseFiltersBar.tsx): Filtrado por usuario responsable, fecha y buscador reactivo por concepto.
   - [`ExpenseForm.tsx`](file:///c:/Users/sopor/Proyectos/CRM/crm-tibs-app/src/features/expenses/components/ExpenseForm.tsx): Formulario reactivo para alta y actualización limpia de gastos con selector de cliente / oportunidad.
